@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>For You...</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- Base Theme (Light Blue Pastel) --- */
+        :root {
+            --bg-color: #e6f2ff; 
+            --text-color: #1a365d; 
+            --card-bg: rgba(255, 255, 255, 0.65);
+            --card-border: rgba(190, 220, 255, 0.8);
+            --accent: #4a90e2;
+            --overlay: rgba(230, 242, 255, 0.9);
+            --glow-1: rgba(173, 216, 230, 0.6); 
+            --glow-2: rgba(135, 206, 250, 0.5); 
+            --float-color: rgba(135, 206, 250, 0.6); 
+            --cloud-fill: rgba(255, 255, 255, 0.35);
+            --vine-color: rgba(135, 206, 250, 0.5); 
+        }
+
+        /* --- Dark Theme (Midnight Blue) --- */
+        body.dark-theme {
+            --bg-color: #0b1528; 
+            --text-color: #e2e8f0;
+            --card-bg: rgba(20, 35, 60, 0.65);
+            --card-border: rgba(45, 75, 120, 0.6);
+            --accent: #6eb5ff;
+            --overlay: rgba(11, 21, 40, 0.9);
+            --glow-1: rgba(65, 105, 225, 0.3); 
+            --glow-2: rgba(100, 149, 237, 0.2); 
+            --float-color: rgba(110, 181, 255, 0.4); 
+            --cloud-fill: rgba(175, 195, 225, 0.15); 
+            --vine-color: rgba(110, 181, 255, 0.3);
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0; padding: 0;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            min-height: 100vh; overflow-x: hidden;
+            transition: background-color 1.2s ease, color 1.2s ease;
+            user-select: none; -webkit-tap-highlight-color: transparent;
+        }
+
+        /* --- UI Controls (Theme & Mute) --- */
+        #theme-toggle, #mute-toggle {
+            position: fixed; top: 20px;
+            background: var(--card-bg); border: 2px solid var(--card-border); 
+            backdrop-filter: blur(8px); border-radius: 50%; width: 45px; height: 45px;
+            cursor: pointer; z-index: 200; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            color: var(--accent); display: flex; justify-content: center; align-items: center;
+            font-size: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        #theme-toggle { right: 25px; }
+        #mute-toggle { right: 80px; } /* Placed next to the theme toggle */
+        
+        #theme-toggle:hover { transform: scale(1.15) rotate(15deg); box-shadow: 0 0 20px var(--glow-1); }
+        #mute-toggle:hover { transform: scale(1.15) rotate(-15deg); box-shadow: 0 0 20px var(--glow-1); }
+
+        .back-btn {
+            position: fixed; top: 25px; left: 25px;
+            background: var(--card-bg); border: 2px solid var(--card-border);
+            color: var(--accent); padding: 8px 18px; border-radius: 20px;
+            backdrop-filter: blur(10px); cursor: pointer; z-index: 200; 
+            font-family: inherit; font-weight: 700;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05); display: none; transition: all 0.3s ease;
+        }
+        .back-btn:hover { transform: translateX(-5px); box-shadow: 0 0 15px var(--glow-2); }
+
+        /* --- Background Orbs --- */
+        #bg-elements { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; overflow: hidden; }
+        .glow-orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.7; animation: breathe 8s infinite alternate ease-in-out; }
+        .orb-1 { top: 10%; left: 10%; width: 400px; height: 400px; background: var(--glow-1); }
+        .orb-2 { bottom: 10%; right: 10%; width: 350px; height: 350px; background: var(--glow-2); animation-delay: 3s; }
+        @keyframes breathe { 0% { transform: scale(0.95); opacity: 0.5; } 100% { transform: scale(1.1); opacity: 0.9; } }
+
+        /* --- Top Floral Vines --- */
+        .top-vines {
+            position: fixed; top: -10px; left: 0; width: 100vw; height: 150px;
+            pointer-events: none; z-index: 1; opacity: 0.8;
+            fill: var(--vine-color); stroke: var(--vine-color);
+            animation: swayVine 6s infinite alternate ease-in-out;
+            transform-origin: top center;
+        }
+        .top-vines svg { width: 100%; height: 100%; display: block; }
+        @keyframes swayVine { 0% { transform: rotate(-1deg) translateY(0); } 100% { transform: rotate(1deg) translateY(5px); } }
+
+        /* Floating SVGs (Stars, Moons, Baby's Breath) */
+        .floating-shape { position: absolute; bottom: -100px; color: var(--float-color); animation: floatSway infinite linear; opacity: 0; }
+        .floating-shape svg { width: 100%; height: 100%; fill: currentColor; stroke: currentColor; }
+        @keyframes floatSway { 
+            0% { transform: translateY(0) translateX(0) scale(0.8) rotate(0deg); opacity: 0; } 
+            15% { opacity: 0.8; }
+            50% { transform: translateY(-50vh) translateX(-30px) scale(1) rotate(180deg); }
+            85% { opacity: 0.8; }
+            100% { transform: translateY(-120vh) translateX(30px) scale(1.1) rotate(360deg); opacity: 0; } 
+        }
+
+        /* Bottom Translucent Clouds */
+        .bottom-clouds { position: fixed; bottom: -5px; left: 0; width: 100vw; height: 25vh; min-height: 150px; pointer-events: none; z-index: 2; }
+        .bottom-clouds svg { width: 100%; height: 100%; display: block; }
+        .cloud-path-1 { fill: var(--cloud-fill); }
+        .cloud-path-2 { fill: var(--cloud-fill); opacity: 0.6; }
+
+        /* --- Touch Hearts Particle System --- */
+        .sparkle-heart {
+            position: fixed; pointer-events: none; z-index: 9999;
+            width: 20px; height: 20px; color: #ff9a9e; 
+            animation: heartBurst 0.9s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+        .sparkle-heart svg { width: 100%; height: 100%; fill: currentColor; }
+        @keyframes heartBurst {
+            0% { transform: translate(-50%, -50%) scale(0.4) rotate(0deg); opacity: 1; }
+            100% { transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.2) rotate(var(--rot)); opacity: 0; }
+        }
+
+        /* --- Perfectly Centered Screens --- */
+        .screen { 
+            display: none; width: 100%; max-width: 900px; padding: 20px; 
+            text-align: center; z-index: 10; opacity: 0; box-sizing: border-box; 
+            margin: 0 auto;
+        }
+        .screen.active { 
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            animation: zoomFadeIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; 
+        }
+        @keyframes zoomFadeIn { 0% { opacity: 0; transform: scale(0.97) translateY(15px); } 100% { opacity: 1; transform: scale(1) translateY(0); } }
+
+        h1 { color: var(--accent); font-weight: 700; margin-bottom: 30px; letter-spacing: 1px; font-size: 2.2rem; text-align: center; width: 100%; }
+        p { text-align: center; width: 100%; }
+
+        /* --- Intro Screen --- */
+        #intro-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: var(--bg-color); z-index: 100; transition: opacity 1.5s; }
+        #start-btn { padding: 16px 45px; font-size: 1.2rem; color: #ffffff; background-color: var(--accent); border: none; border-radius: 40px; cursor: pointer; box-shadow: 0 8px 25px var(--glow-2); font-weight: 700; transition: all 0.3s; }
+        #start-btn:hover { transform: translateY(-3px) scale(1.05); box-shadow: 0 12px 30px var(--glow-2); }
+        #slide-text { font-size: 1.6rem; padding: 0 20px; opacity: 0; transform: translateY(10px); transition: all 1s ease; font-weight: 700; color: var(--accent); }
+
+        /* --- Cards Global --- */
+        .card { 
+            background: var(--card-bg); border: 2px solid var(--card-border); border-radius: 20px; 
+            padding: 35px 15px; cursor: pointer; backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.03); font-weight: 700; font-size: 1.1rem; color: var(--accent); 
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+            display: flex; justify-content: center; align-items: center; text-align: center;
+        }
+        .card:hover { transform: translateY(-8px) scale(1.03); box-shadow: 0 15px 35px var(--glow-2); border-color: var(--accent); }
+        
+        .home-grid { display: grid; grid-template-columns: 1fr; gap: 20px; width: 100%; max-width: 400px; }
+        .nav-card { padding: 35px 20px; font-size: 1.3rem; }
+
+        /* Symmetrical Envelopes Grid */
+        .envelopes-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; width: 100%; max-width: 500px; }
+        @media (min-width: 600px) { .envelopes-grid { grid-template-columns: repeat(3, 1fr); max-width: 700px; } }
+
+        /* --- SYMMETRICAL GALLERY GRID --- */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); 
+            gap: 15px; width: 100%; max-width: 900px; padding: 10px 0;
+        }
+        @media (min-width: 768px) {
+            .gallery-grid { grid-template-columns: repeat(4, 1fr); gap: 25px; } 
+        }
+        
+        .gallery-card {
+            width: 100%; aspect-ratio: 3/4; 
+            position: relative; border-radius: 12px; 
+            overflow: hidden; cursor: pointer; 
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1); 
+            border: 5px solid var(--card-bg); background: var(--card-bg);
+        }
+        .gallery-card img, .gallery-card video { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; }
+        
+        .gallery-card:hover { transform: translateY(-10px) scale(1.05); z-index: 10; box-shadow: 0 20px 40px var(--glow-1); border-color: #fff; }
+        .gallery-card:hover img, .gallery-card:hover video { transform: scale(1.1); }
+
+        .gallery-title {
+            position: absolute; bottom: 0; left: 0; width: 100%; box-sizing: border-box;
+            background: linear-gradient(transparent, rgba(11, 21, 40, 0.9));
+            color: #fff; padding: 30px 10px 10px; font-size: 0.95rem; font-weight: 700;
+            opacity: 0; transition: opacity 0.3s; text-align: left; pointer-events: none;
+        }
+        @media (hover: hover) { .gallery-card:hover .gallery-title { opacity: 1; } }
+        @media (hover: none) { .gallery-title { opacity: 1; background: linear-gradient(transparent, rgba(11, 21, 40, 0.7)); } }
+
+        /* --- Whiteboard --- */
+        #whiteboard-container { width: 100%; max-width: 600px; background: var(--card-bg); padding: 15px; border-radius: 24px; backdrop-filter: blur(15px); border: 2px solid var(--card-border); box-shadow: 0 10px 30px rgba(0,0,0,0.03); box-sizing: border-box; }
+        canvas { border: 2px dashed var(--accent); opacity: 0.8; border-radius: 16px; background: rgba(255,255,255,0.6); touch-action: none; width: 100%; height: 50vh; cursor: crosshair; }
+        .canvas-tools { display: flex; justify-content: center; gap: 12px; margin-top: 15px; flex-wrap: wrap; }
+        .tool-btn { background: var(--bg-color); border: 2px solid var(--accent); color: var(--accent); padding: 10px 20px; border-radius: 25px; cursor: pointer; font-weight: 700; transition: all 0.2s; }
+        .tool-btn:hover { background: var(--accent); color: white; transform: scale(1.05); }
+
+        /* --- Cinematic Modals --- */
+        /* --- Cinematic Modals --- */
+        .modal { display: flex; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: var(--overlay); justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; z-index: 999; opacity: 0; pointer-events: none; backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); transition: opacity 0.5s ease; }
+        .modal.active { opacity: 1; pointer-events: all; }
+        
+        /* 1. Made the card much wider (max-width: 750px) */
+        .modal-content { background: var(--card-bg); border: 2px solid var(--card-border); padding: 30px; border-radius: 24px; max-width: 750px; width: 100%; text-align: left; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.15); transform: scale(0.8) translateY(30px); opacity: 0; transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); max-height: 90vh; overflow-y: auto; }
+        .modal.active .modal-content { transform: scale(1) translateY(0); opacity: 1; }
+        
+        .close-btn { position: absolute; top: 15px; right: 20px; font-size: 32px; cursor: pointer; color: var(--accent); line-height: 1; transition: transform 0.3s; }
+        .close-btn:hover { transform: rotate(90deg) scale(1.1); }
+        
+        /* 2. Added max-height limits to the image container so it NEVER causes a scrollbar */
+        #modalMediaContainer { width: 100%; max-height: 40vh; border-radius: 12px; margin-top: 15px; margin-bottom: 15px; overflow: hidden; box-shadow: 0 8px 25px rgba(0,0,0,0.1); display: none; background: rgba(0,0,0,0.03); }
+        
+        /* 3. object-fit: contain ensures the whole photo stays visible without stretching */
+        #modalMediaContainer img, #modalMediaContainer video { width: 100%; height: 100%; max-height: 40vh; object-fit: contain; display: block; border-radius: 12px; }
+        .modal { display: flex; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background-color: var(--overlay); justify-content: center; align-items: center; padding: 20px; box-sizing: border-box; z-index: 999; opacity: 0; pointer-events: none; backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); transition: opacity 0.5s ease; }
+        .modal.active { opacity: 1; pointer-events: all; }
+        .modal.active .modal-content { transform: scale(1) translateY(0); opacity: 1; }
+        .close-btn { position: absolute; top: 15px; right: 20px; font-size: 32px; cursor: pointer; color: var(--accent); line-height: 1; transition: transform 0.3s; }
+        .close-btn:hover { transform: rotate(90deg) scale(1.1); }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop></audio>
+
+    <div class="top-vines">
+        <svg viewBox="0 0 1200 120" preserveAspectRatio="none">
+            <path d="M0,20 Q100,80 200,30 T400,40 T600,20 T800,50 T1000,30 T1200,60" fill="none" stroke-width="2"/>
+            <path d="M0,40 Q150,90 300,20 T600,60 T900,10 T1200,50" fill="none" stroke-width="1.5" opacity="0.6"/>
+            <g transform="translate(100, 50)"><circle cx="0" cy="0" r="4"/><circle cx="5" cy="5" r="4"/><circle cx="-5" cy="5" r="4"/><circle cx="0" cy="8" r="4"/><circle cx="0" cy="4" r="2" fill="#fff"/></g>
+            <g transform="translate(300, 30) scale(0.8)"><circle cx="0" cy="0" r="4"/><circle cx="5" cy="5" r="4"/><circle cx="-5" cy="5" r="4"/><circle cx="0" cy="8" r="4"/><circle cx="0" cy="4" r="2" fill="#fff"/></g>
+            <g transform="translate(500, 40)"><circle cx="0" cy="0" r="4"/><circle cx="5" cy="5" r="4"/><circle cx="-5" cy="5" r="4"/><circle cx="0" cy="8" r="4"/><circle cx="0" cy="4" r="2" fill="#fff"/></g>
+            <g transform="translate(700, 35) scale(0.9)"><circle cx="0" cy="0" r="4"/><circle cx="5" cy="5" r="4"/><circle cx="-5" cy="5" r="4"/><circle cx="0" cy="8" r="4"/><circle cx="0" cy="4" r="2" fill="#fff"/></g>
+            <g transform="translate(900, 20)"><circle cx="0" cy="0" r="4"/><circle cx="5" cy="5" r="4"/><circle cx="-5" cy="5" r="4"/><circle cx="0" cy="8" r="4"/><circle cx="0" cy="4" r="2" fill="#fff"/></g>
+            <g transform="translate(1100, 55) scale(0.7)"><circle cx="0" cy="0" r="4"/><circle cx="5" cy="5" r="4"/><circle cx="-5" cy="5" r="4"/><circle cx="0" cy="8" r="4"/><circle cx="0" cy="4" r="2" fill="#fff"/></g>
+        </svg>
+    </div>
+
+    <div id="bg-elements">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+    </div>
+
+    <div class="bottom-clouds">
+        <svg viewBox="0 0 1200 120" preserveAspectRatio="none">
+            <path class="cloud-path-2" d="M0,40 Q40,0 80,40 Q120,20 160,50 Q200,10 250,50 Q280,30 320,60 Q360,20 420,60 Q460,30 520,60 Q560,20 620,70 Q680,30 740,70 Q780,40 840,70 Q880,30 940,60 Q1000,20 1060,60 Q1100,20 1150,50 Q1180,30 1200,60 L1200,120 L0,120 Z" />
+            <path class="cloud-path-1" d="M0,60 Q50,20 100,60 Q150,30 200,70 Q250,40 300,70 Q350,20 410,70 Q460,40 520,70 Q580,30 640,80 Q700,50 760,80 Q820,40 880,80 Q940,40 1000,70 Q1050,40 1100,70 Q1150,40 1200,70 L1200,120 L0,120 Z" />
+        </svg>
+    </div>
+
+    <button id="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">🌙</button>
+    <button id="mute-toggle" onclick="toggleMute()" title="Toggle Sound">🔊</button>
+    
+    <button id="back-btn" class="back-btn" onclick="navigateTo('home-screen')">← Back</button>
+
+    <div id="intro-screen">
+        <button id="start-btn" onclick="startExperience()">Tap to open ✨</button>
+        <div id="slide-text"></div>
+    </div>
+
+    <div id="home-screen" class="screen">
+        <h1>Welcome, my love</h1>
+        
+        <div class="home-grid">
+            <div class="card nav-card" onclick="navigateTo('envelopes-screen')">For When You...</div>
+            <div class="card nav-card" onclick="navigateTo('gallery-screen'); loadSymmetricalGallery();">You From My Eyes</div>
+            <div class="card nav-card" onclick="navigateTo('canvas-screen'); resizeCanvas();">Our Whiteboard</div>
+        </div>
+    </div>
+
+    <div id="envelopes-screen" class="screen">
+        <h1>For When You...</h1>
+        <div class="envelopes-grid">
+            <div class="card" onclick="openEnvelope('missMe')">Miss Me</div>
+            <div class="card" onclick="openEnvelope('sad')">Feel Sad</div>
+            <div class="card" onclick="openEnvelope('overwhelmed')">Feel Overwhelmed</div>
+            <div class="card" onclick="openEnvelope('happy')">Feel Happy</div>
+            <div class="card" onclick="openEnvelope('mad')">Are Mad at Me</div>
+            <div class="card" onclick="openEnvelope('hug')">Need a Hug</div>
+        </div>
+    </div>
+
+    <div id="gallery-screen" class="screen">
+        <h1>You From My Eyes</h1>
+        <p style="font-size: 0.95rem; font-weight: 600; margin-bottom: 10px; color: var(--accent);">Tap a memory to view</p>
+        <div id="gallery-grid" class="gallery-grid"></div>
+    </div>
+
+    <div id="canvas-screen" class="screen">
+        <h1>Our Whiteboard</h1>
+        <p id="save-status" style="margin-bottom: 15px; font-weight: 700; color: var(--accent);">Leave a little doodle for me.</p>
+        <div id="whiteboard-container">
+            <canvas id="drawBoard"></canvas>
+            <div class="canvas-tools">
+                <button class="tool-btn" onclick="clearCanvas()">Clear</button>
+                <input type="color" id="colorPicker" value="#4a90e2" style="border:none; background:none; cursor:pointer; height:40px; width:45px;">
+                <button class="tool-btn" onclick="saveDoodle()" style="background: var(--accent); color: white; border: none;">Save & Send</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="mainModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h2 id="modalTitle" style="color: var(--accent); margin-top: 0; font-size: 1.6rem;"></h2>
+            
+            <div id="modalMediaContainer">
+                <img id="modalImage" src="" style="display:none;">
+                <video id="modalVideo" src="" controls style="display:none;"></video>
+            </div>
+            
+            <p id="modalBody" style="color: var(--text-color); font-size: 1.05rem; line-height: 1.6; font-weight: 600;"></p>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <script>
+        // --- 1. FIREBASE SETUP ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyAD1KHaVdEXjfJ2fabAjhSo4yCHI0uE2No",
+            authDomain: "ourboard-f57bb.firebaseapp.com",
+            projectId: "ourboard-f57bb",
+            storageBucket: "ourboard-f57bb.firebasestorage.app",
+            messagingSenderId: "500091303873",
+            appId: "1:500091303873:web:2e8873bc718a634202a140"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // --- 2. SMOOTH AUDIO CROSS-FADER & STATE PERSISTENCE ---
+        const audioPlayer = document.getElementById('bg-music');
+        let currentAudioFile = "";
+        let fadeOutInterval, fadeInInterval;
+        let isMuted = false;
+        
+        // This dictionary remembers the exact millisecond each song was paused at
+        const audioPositions = {};
+
+        const soundtracks = {
+            home: "home_music.mp3",
+            gallery: "gallery_music.mp3",
+            whiteboard: "home_music.mp3"
+        };
+
+        // --- NEW: Mute Button Logic ---
+        function toggleMute() {
+            isMuted = !isMuted;
+            audioPlayer.muted = isMuted;
+            document.getElementById('mute-toggle').innerText = isMuted ? '🔇' : '🔊';
+        }
+
+        function playMusicSmoothly(filename) {
+            if (!filename || currentAudioFile === filename) return;
+
+            clearInterval(fadeOutInterval);
+            clearInterval(fadeInInterval);
+
+            // Save the exact timestamp of the current song before switching
+            if (currentAudioFile && !audioPlayer.paused) {
+                audioPositions[currentAudioFile] = audioPlayer.currentTime;
+            }
+
+            const startNewTrack = () => {
+                currentAudioFile = filename;
+                audioPlayer.src = filename;
+                audioPlayer.load();
+
+                // Wait for the new audio data to load, then apply the saved timestamp
+                const attemptPlay = () => {
+                    audioPlayer.currentTime = audioPositions[filename] || 0;
+                    audioPlayer.play().then(() => fadeInAudio()).catch(e => console.log("Autoplay blocked"));
+                    audioPlayer.removeEventListener('loadedmetadata', attemptPlay);
+                };
+
+                if (audioPlayer.readyState >= 1) {
+                    attemptPlay();
+                } else {
+                    audioPlayer.addEventListener('loadedmetadata', attemptPlay);
+                }
+            };
+
+            // If audio is paused/stopped initially, start immediately
+            if (audioPlayer.paused || audioPlayer.volume === 0) {
+                audioPlayer.volume = 0;
+                startNewTrack();
+                return;
+            }
+
+            // Crossfade out, then switch tracks
+            let vol = audioPlayer.volume;
+            fadeOutInterval = setInterval(() => {
+                if (vol > 0.1) {
+                    vol -= 0.1;
+                    audioPlayer.volume = Math.max(0, vol);
+                } else {
+                    clearInterval(fadeOutInterval);
+                    audioPlayer.volume = 0;
+                    audioPlayer.pause();
+                    startNewTrack();
+                }
+            }, 80); 
+        }
+
+        function fadeInAudio() {
+            audioPlayer.muted = isMuted; // Ensure it respects the mute button
+            let vol = 0;
+            audioPlayer.volume = vol;
+            fadeInInterval = setInterval(() => {
+                if (vol < 0.9) {
+                    vol += 0.1;
+                    audioPlayer.volume = Math.min(1, vol);
+                } else {
+                    audioPlayer.volume = 1;
+                    clearInterval(fadeInInterval);
+                }
+            }, 80); 
+        }
+
+        // --- 3. CUSTOM SVG GRAPHICS ---
+        const svgStar = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>`;
+        const svgMoon = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M21.5 15.52C20.35 15.83 19.12 16 17.84 16 11.86 16 7 11.14 7 5.16c0-1.28.17-2.51.48-3.66C3.26 3.06 0 7.13 0 12c0 6.63 5.37 12 12 12 4.87 0 8.94-3.26 10.5-7.48z"/></svg>`;
+        const svgHeart = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+        const svgBabysBreath = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 22v-8m0 0C10 10 6 12 6 12m6 2c2-4 6-2 6-2m-6 0v-4" stroke="currentColor" stroke-width="1.5" fill="none"/><circle cx="6" cy="12" r="2" fill="currentColor"/><circle cx="18" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="10" r="2.5" fill="currentColor"/><circle cx="10" cy="14" r="2" fill="currentColor"/><circle cx="14" cy="14" r="2" fill="currentColor"/></svg>`;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.body.classList.add('dark-theme');
+                document.getElementById('theme-toggle').innerText = '☀️';
+            }
+            createFloatingShapes(); 
+        });
+
+        function toggleTheme() {
+            document.body.classList.toggle('dark-theme');
+            document.getElementById('theme-toggle').innerText = document.body.classList.contains('dark-theme') ? '☀️' : '🌙';
+        }
+
+        function createFloatingShapes() {
+            const container = document.getElementById('bg-elements');
+            const shapeTypes = [svgStar, svgMoon, svgHeart, svgBabysBreath]; 
+            
+            for (let i = 0; i < 45; i++) {
+                let shape = document.createElement('div');
+                shape.className = 'floating-shape';
+                shape.innerHTML = shapeTypes[Math.floor(Math.random() * shapeTypes.length)];
+                
+                let isBabysBreath = shape.innerHTML.includes('circle');
+                let size = isBabysBreath ? (Math.random() * 15 + 30) : (Math.random() * 12 + 12);
+                
+                shape.style.width = size + 'px';
+                shape.style.height = size + 'px';
+                shape.style.left = Math.random() * 100 + 'vw';
+                shape.style.animationDuration = (Math.random() * 15 + 15) + 's'; 
+                shape.style.animationDelay = Math.random() * 15 + 's'; 
+                container.appendChild(shape);
+            }
+        }
+
+        // --- TOUCH SPARKLE HEARTS ---
+        document.addEventListener('click', function(e) {
+            // Updated to ignore clicks on the mute button too
+            if (e.target.tagName === 'CANVAS' || e.target.closest('button') || e.target.closest('.gallery-card')) return;
+            
+            for (let i = 0; i < 6; i++) {
+                const sparkle = document.createElement('div');
+                sparkle.className = 'sparkle-heart';
+                sparkle.innerHTML = svgHeart; 
+                document.body.appendChild(sparkle);
+                
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * 50 + 30; 
+                const tx = Math.cos(angle) * distance;
+                const ty = Math.sin(angle) * distance;
+                const rot = Math.random() * 360; 
+                
+                sparkle.style.left = e.clientX + 'px';
+                sparkle.style.top = e.clientY + 'px';
+                sparkle.style.setProperty('--tx', `${tx}px`);
+                sparkle.style.setProperty('--ty', `${ty}px`);
+                sparkle.style.setProperty('--rot', `${rot}deg`);
+                
+                setTimeout(() => sparkle.remove(), 900);
+            }
+        });
+
+        // --- 4. NAVIGATION LOGIC ---
+        function navigateTo(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            
+            const backBtn = document.getElementById('back-btn');
+            if (screenId === 'home-screen') {
+                backBtn.style.display = 'none';
+                playMusicSmoothly(soundtracks.home);
+            } else {
+                backBtn.style.display = 'block';
+                if (screenId === 'gallery-screen') playMusicSmoothly(soundtracks.gallery);
+                if (screenId === 'envelopes-screen') playMusicSmoothly(soundtracks.home);
+                if (screenId === 'canvas-screen') playMusicSmoothly(soundtracks.whiteboard);
+            }
+        }
+
+        // --- 5. INTRO SEQUENCE ---
+        const slides = [
+            "Hiii my bhondu burrito",
+            "I know we're going to be apart for a while and I'll always be there for you but still...",
+            "I wanted to build a little place for us.",
+            "Somewhere you could come to and feel a little piece of the home we created."
+        ];
+        const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+        async function startExperience() {
+            document.getElementById('start-btn').style.display = 'none';
+            playMusicSmoothly(soundtracks.home);
+            
+            const textEl = document.getElementById('slide-text');
+            for (let i = 0; i < slides.length; i++) {
+                textEl.innerText = slides[i];
+                textEl.style.opacity = 1; textEl.style.transform = 'translateY(0)';
+                await sleep(2500); 
+                textEl.style.opacity = 0; textEl.style.transform = 'translateY(-20px)';
+                await sleep(1000); 
+            }
+            document.getElementById('intro-screen').style.opacity = 0;
+            await sleep(1000);
+            document.getElementById('intro-screen').style.display = 'none';
+            
+            navigateTo('home-screen');
+        }
+
+        // --- 6. ENVELOPES DATA ---
+        const envelopes = {
+            missMe: { title: "For when you miss me", body: "I miss you so much toooooo and much more and har cheez like diet coke, baraf, mushrooms, baby's breath and much more reminds me of you. I know it's hard but bas kuch time ki baat hai, fir we'll be together again and I'll hug you so so soooo tight and hold your hand just like this and we'll go on many many dates like ye coffee wali so don't worry, terko bohot bohot bohotttt saaraaaaa pyaar karunga and I'll make the distance and wait worth it.", image: "missMe.jpg", audio: "missMe.mp3" },
+            sad: { title: "For when you feel sad", body: "Heyyy so tu upset feel kar rahi and I hope you know ki whatever the reason is, you can always tell me. I'll always hear you out and be there for you, I'll alwas hold your hand and you know that. And abhi tujhe jo bhi feel ho raha hai, it's alright to have those emotions, it's alright to cry, it's what makes us human but also know that you are braver, stronger and more beautiful than you think so don't dwell on those emotions for too long. I wish i could hug you and take away all your pain and make you feel a lot better but consider this as all the love I'd give you right now if I was there.", image: "sad.jpg", audio: "sad.mp3" },
+            overwhelmed: { title: "For when you feel overwhelmed", body: "Okay so no matter what happened, just pause for a second and take a deep breath. I know you may be feeling a lot right now which is alright but just know that you're capable of overcoming this, you always have done it before. I know you don't deserve it but I also know that whatever it is, you won't give up and I'm so proud of you for that. You are smart, beautiful, affectionate and most of all, enough, more than enough, you love and care for people a lot and it's very evident and many more would agree on that so please treasure yourself. In my eyes, you'll always be the most perfect art. So whatever it is, just come to me.", image: "overwhelmed.jpg", audio: "overwhelmed.mp3" },
+            happy: { title: "For when you feel happy", body: "Terko pata hai how much I love your smile and laugh, so much so that mai apna mazak bana lunga just to see you laugh. It's when you look the prettiest, the cutest and it makes me wanna treasure that smile forever. So I hope ki tu aisi hi hamesha khush rahe because you genuinely deserve all the happiness in the world. Seeing you happy and smiling makes everything better like literally everything. I love you so so soooo much more than you can imagine and I'll always be proud of whatever you do and achieve.", image: "happy.jpg", audio: "happy.mp3" },
+            mad: { title: "For when you are mad at me", body: "Okay I hope ye card ki zarurat kabhi na pade tujhe but in case you do need it, first of all, I'm so so sooo sorry for whatever I did. I'll do my very best to make it right and make it upto you and terko mujhe jitna maarna hai, jitna sunana hai, literally jo karna hai kar lena but bas baat karna band mat karna. I'm sorry for whatever I did and kabhi firse nahi karunga and I hope you'll always remember that no matter what, I love you so much and I would never ever intentionally want to hurt you because you're so precious to me.", image: "mad.jpg", audio: "mad.mp3" },
+            hug: { title: "For when you need a hug", body: "YOu don't know how much I miss your touch, your scent, your feel whenever I hug you. Mera bas chale mai kabhi terko apne se dur hi na jaane du. I know mai vaha nahi hu to hug you but consider this as all the love, warmth and comfort I'd give you if I was there right now. Aankhe band karke just imagine that I'm hugging you so tight ki terko firse bolna pade ki akshat saans nahi aarahi and then I'll kiss your forehead and tell you ki mai terse kitna pyaar karta hu. So abhi ke liye hug your pillow imagining it's me but break ke baad promise itna hug karunga ki I'll make up for all the hugs we miss right now", image: "hug.jpg", audio: "hug.mp3" }
+        };
+
+        function openEnvelope(id) {
+            openModal(envelopes[id].title, envelopes[id].body, envelopes[id].image, 'image', envelopes[id].audio);
+        }
+
+        // --- 7. SYMMETRICAL GALLERY LOGIC ---
+        const galleryItems = [
+            { id: 'g1', type: 'image', src: 'gallery1.jpg', title: 'Our first official date', message: 'You looked so pretty and I was so nervous before confessing to you and I was literally shivering, terko yaad hoga. And fir tune accept kara, uske baad bhi it felt so unreal and I just felt so happy and blessed. I loved and I cherish every single moment of that date.' },
+            { id: 'g2', type: 'image', src: 'gallery2.jpg', title: 'First handmade gift from you', message: "This is the first handmade gift I got from you and jab mila tha, tab maybe I didn't show it but I was so goddamn happy to get such a beautiful gift like dekh isko, it looks so pretty and I'm the one who got it. I felt so loved and I'll forever cherish both that gift and the feelings that came with it." },
+            { id: 'g3', type: 'video', src: 'gallery_video1.mp4', title: 'You laughter', message: "I know this might be a silly choice for this memory but I love how you were laughing in this video so much. I can't express enough how mesmerizing you look to me when you're laughing and I wish I could protect that laugh forever because it is genuinely the sweetest melody I've heard." },
+            { id: 'g4', type: 'image', src: 'gallery3.jpg', title: 'Sleepy head', message: "Okay so I hope you don't find it creepy but I really love watching you sleep in the admiring way. You look so innocent, so cute, so bhondu and so worth watching. I could stare at you sleeping peacefully for hours and never get bored but I also wish I could hug and cuddle you, watch you go to sleep and wake up every morning in my arms." },
+            { id: 'g5', type: 'video', src: 'gallery_video3.mp4', title: 'Us being silly', message: "I love the version of me that comes out whenever we are together because no matter what we do, you somehow always make everything fun. I don't have to be perfect, I don't have to pretend to be anyone, I can just be me and have fun with you and you will still love me unconditionally. I'll always feel so lucky to be loved and valued like this. Hope we'll always be silly together like this." },
+            { id: 'g6', type: 'image', src: 'gallery5.jpg', title: 'Our first photo', message: "This is the first ever proper photo of us and although tab hum date nahi kar rahe the, but looking back at it now, it's a very special memory to me because I still remember how I felt kinda nervous and thoda sa shy when you asked to get a photo with me but I was also happy to finally have one with you and that too on a day where you looked so damn gorgeous." },
+            { id: 'g7', type: 'image', src: 'gallery6.jpg', title: 'Looking perfect', message: "I don't know if you noticed it back then but I was so mesmerized by how beautiful you looked that day. This is my most favourite photo of you for a reason. The way you looked that day heals something in me. It gives me butterflies knowing that the prettiest girl in the world is mine, all mine to love." },
+            { id: 'g8', type: 'video', src: 'gallery_video2.mp4', title: 'First flowers for you', message: "On that day, I got you flowers for the first time. I was really nervous while choosing, because I wanted you to like the bouquet but I also loved the feeling of being able to show my love for you, especially considering that I was gonna confess to you later. If I got the chance to relive that memory, I handpick every single flower I did again without any hesitation." }
+        ];
+
+        function loadSymmetricalGallery() {
+            const container = document.getElementById('gallery-grid');
+            if (container.innerHTML !== "") return; 
+            
+            let html = '';
+            galleryItems.forEach(item => {
+                const mediaTag = item.type === 'video' 
+                    ? `<video src="${item.src}" muted loop onmouseover="this.play()" onmouseout="this.pause()"></video>`
+                    : `<img src="${item.src}" alt="${item.title}">`;
+
+                html += `
+                    <div class="gallery-card" onclick="openGalleryItem('${item.id}')">
+                        ${mediaTag}
+                        <div class="gallery-title">${item.title}</div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function openGalleryItem(id) {
+            const item = galleryItems.find(g => g.id === id);
+            if(item) {
+                openModal(item.title, item.message, item.src, item.type, null); // Re-uses gallery_music.mp3 automatically
+            }
+        }
+
+        // --- 8. UNIVERSAL MODAL HANDLER ---
+        function openModal(title, text, mediaSrc, mediaType, customAudio) {
+            document.getElementById('modalTitle').innerText = title;
+            document.getElementById('modalBody').innerText = text;
+            
+            const mediaContainer = document.getElementById('modalMediaContainer');
+            const imgEl = document.getElementById('modalImage');
+            const vidEl = document.getElementById('modalVideo');
+            
+            imgEl.style.display = 'none'; vidEl.style.display = 'none'; vidEl.pause();
+            
+            if (mediaSrc && mediaSrc !== "") {
+                mediaContainer.style.display = 'block';
+                if (mediaType === 'video') {
+                    vidEl.src = mediaSrc; vidEl.style.display = 'block'; vidEl.play();
+                } else {
+                    imgEl.src = mediaSrc; imgEl.style.display = 'block';
+                }
+            } else {
+                mediaContainer.style.display = 'none';
+            }
+            
+            if (customAudio && customAudio !== "") {
+                playMusicSmoothly(customAudio);
+            }
+
+            document.getElementById('mainModal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('mainModal').classList.remove('active');
+            document.getElementById('modalVideo').pause();
+            
+            // Because we resume time now, this will crossfade exactly back to where the Home or Gallery song left off
+            const activeScreen = document.querySelector('.screen.active').id;
+            if (activeScreen === 'envelopes-screen') playMusicSmoothly(soundtracks.home);
+            if (activeScreen === 'gallery-screen') playMusicSmoothly(soundtracks.gallery);
+            
+            setTimeout(() => { 
+                document.getElementById('modalImage').src = ""; 
+                document.getElementById('modalVideo').src = ""; 
+            }, 500); 
+        }
+
+        // --- 9. WHITEBOARD LOGIC ---
+        const canvas = document.getElementById('drawBoard');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        let isBoardLoaded = false; 
+
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = 4;
+            if(!isBoardLoaded) { fetchLiveBoard(); isBoardLoaded = true; }
+        }
+        
+        window.addEventListener('resize', () => {
+            if(document.getElementById('canvas-screen').classList.contains('active')) resizeCanvas();
+        });
+
+        function getCoordinates(e) {
+            const rect = canvas.getBoundingClientRect();
+            if(e.touches) return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+            return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+        }
+
+        function startPosition(e) { isDrawing = true; ctx.beginPath(); ctx.moveTo(getCoordinates(e).x, getCoordinates(e).y); draw(e); }
+        function endPosition() { isDrawing = false; ctx.beginPath(); }
+        function draw(e) {
+            if (!isDrawing) return; e.preventDefault(); 
+            ctx.strokeStyle = document.getElementById('colorPicker').value;
+            ctx.lineTo(getCoordinates(e).x, getCoordinates(e).y); ctx.stroke();
+        }
+        function clearCanvas() { ctx.clearRect(0, 0, canvas.width, canvas.height); }
+
+        canvas.addEventListener('mousedown', startPosition); canvas.addEventListener('mouseup', endPosition);
+        canvas.addEventListener('mousemove', draw); canvas.addEventListener('mouseleave', endPosition);
+        canvas.addEventListener('touchstart', startPosition, {passive: false}); canvas.addEventListener('touchend', endPosition);
+        canvas.addEventListener('touchmove', draw, {passive: false});
+
+        function saveDoodle() {
+            const statusText = document.getElementById('save-status');
+            statusText.innerText = "Sending across the miles...";
+            db.collection("sharedBoard").doc("mainBoard").set({
+                image: canvas.toDataURL("image/png"), timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            }).then(() => {
+                statusText.innerText = "Doodle saved securely!";
+                setTimeout(() => { statusText.innerText = "Leave a little doodle for me."; }, 3000);
+            }).catch(e => { statusText.innerText = "Failed to send. Try again."; });
+        }
+
+        function fetchLiveBoard() {
+            db.collection("sharedBoard").doc("mainBoard").onSnapshot((doc) => {
+                if (doc.exists && doc.data().image) {
+                    const img = new Image();
+                    img.onload = function() { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); };
+                    img.src = doc.data().image;
+                }
+            });
+        }
+    </script>
+</body>
+</html>
